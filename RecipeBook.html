@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recipe App</title>
+
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <style>
+        body {
+            font-family: "Poppins", sans-serif;
+            background: rgb(181, 239, 206);
+            padding: 20px;
+            color: #333;
+        }
+
+
+        h1 {
+            background: seagreen;
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            font-size: 28px;
+            font-weight: 700;
+            color: black;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+            margin-bottom: 25px;
+            letter-spacing: 1px;
+        }
+
+
+        .form-box {
+            background: white;
+            padding: 25px;
+            width: 360px;
+            margin: 0 auto;
+            border-radius: 18px;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+            margin-bottom: 25px;
+        }
+
+
+        input,
+        select,
+        button {
+            padding: 12px;
+            margin-top: 12px;
+            border-radius: 10px;
+            border: 1px solid #dcdcdc;
+            background: #fafafa;
+            font-size: 14px;
+            transition: 0.3s;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: #ff914d;
+            box-shadow: 0 0 5px rgba(255, 145, 77, 0.4);
+            outline: none;
+        }
+
+
+        .search-area {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .search-container {
+            position: relative;
+        }
+
+        .search-container input {
+            padding-left: 40px;
+            height: 20px;
+            width: 800px;
+            border-radius: 12px;
+            border: 1px solid #ccc;
+            background: white;
+            transition: 0.3s;
+        }
+
+        .search-container input:focus {
+            border-color: #ff914d;
+        }
+
+        .search-container i {
+            position: absolute;
+            top: 60%;
+            left: 12px;
+            transform: translateY(-50%);
+            color: #555;
+            font-size: 18px;
+        }
+
+        #sort {
+            height: 45px;
+            border-radius: 12px;
+        }
+
+
+        #container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 25px;
+        }
+
+
+        .card {
+            width: 260px;
+            background: white;
+            padding: 14px;
+            border-radius: 16px;
+            box-shadow: 0 5px 14px rgba(0, 0, 0, 0.12);
+            transition: 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-7px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+        }
+
+
+        .card img {
+            width: 100%;
+            height: 170px;
+            object-fit: cover;
+            border-radius: 14px;
+            margin-bottom: 12px;
+        }
+
+
+        .card h3 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .card p {
+            font-size: 14px;
+            margin: 5px 0;
+            color: #666;
+        }
+
+
+        button {
+            width: 100%;
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 15px;
+            background: seagreen;
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: 0.25s;
+        }
+
+        button:hover {
+            background: rgb(36, 113, 70);
+        }
+
+        button.edit {
+            background: #3b82f6;
+        }
+
+        button.edit:hover {
+            background: #1e60c9;
+        }
+
+        button.delete {
+            background: #ef4444;
+        }
+
+        button.delete:hover {
+            background: #c72f2f;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1> Recipe Book</h1>
+
+
+    <div class="form-box">
+        <form id="form">
+            <input type="text" id="name" placeholder="Recipe Name" required>
+            <input type="text" id="ingredient" placeholder="Ingredients" required>
+            <input type="text" id="image" placeholder="Image URL" required>
+
+            <select id="type" required>
+                <option value="">Select Type</option>
+                <option value="Veg">Veg</option>
+                <option value="Non-Veg">Non-Veg</option>
+            </select>
+
+            <button id="add">Add Recipe</button>
+        </form>
+    </div>
+
+
+    <div class="search-area">
+        <div class="search-container">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="searchBox" placeholder="Search Recipe...">
+        </div>
+
+        <select id="sort">
+            <option value="">Sort</option>
+            <option value="az">A → Z</option>
+            <option value="za">Z → A</option>
+            <option value="veg">Veg Only</option>
+            <option value="nonveg">Non-Veg Only</option>
+        </select>
+    </div>
+
+    <div id="container"></div>
+
+    <script>
+        let editIndex = null;
+
+        document.getElementById("form").addEventListener("submit", function (e) {
+            e.preventDefault();
+
+            const name = document.getElementById("name").value.trim();
+            const ingredient = document.getElementById("ingredient").value.trim();
+            const image = document.getElementById("image").value.trim();
+            const type = document.getElementById("type").value.trim();
+
+            const recipes = JSON.parse(localStorage.getItem("recipes")) || [];
+
+            if (editIndex === null) {
+                recipes.push({ name, ingredient, image, type });
+            } else {
+                recipes[editIndex] = { name, ingredient, image, type };
+                editIndex = null;
+                document.getElementById("add").innerText = "Add Recipe";
+            }
+
+            localStorage.setItem("recipes", JSON.stringify(recipes));
+
+            document.getElementById("form").reset();
+            displayRecipes();
+        });
+
+        function displayRecipes(list = null) {
+            const recipes = list || JSON.parse(localStorage.getItem("recipes")) || [];
+            const container = document.getElementById("container");
+            container.innerHTML = "";
+
+            recipes.forEach((recipe, index) => {
+                const card = document.createElement("div");
+                card.className = "card";
+
+                card.innerHTML = `
+                    <img src="${recipe.image}" alt="${recipe.name}">
+                    <h3>${recipe.name}</h3>
+                    <p><strong>Ingredients:</strong> ${recipe.ingredient}</p>
+                    <p><strong>Type:</strong> ${recipe.type}</p>
+                `;
+
+                const editBtn = document.createElement("button");
+                editBtn.textContent = "Edit";
+                editBtn.className = "edit";
+                editBtn.onclick = () => editRecipe(index);
+
+                const deleteBtn = document.createElement("button");
+                deleteBtn.textContent = "Delete";
+                deleteBtn.className = "delete";
+                deleteBtn.onclick = () => deleteRecipe(index);
+
+                card.appendChild(editBtn);
+                card.appendChild(deleteBtn);
+
+                container.appendChild(card);
+            });
+        }
+
+        function editRecipe(index) {
+            const recipes = JSON.parse(localStorage.getItem("recipes")) || [];
+            const recipe = recipes[index];
+
+            document.getElementById("name").value = recipe.name;
+            document.getElementById("ingredient").value = recipe.ingredient;
+            document.getElementById("image").value = recipe.image;
+            document.getElementById("type").value = recipe.type;
+
+            editIndex = index;
+            document.getElementById("add").innerText = "Update Recipe";
+        }
+
+        function deleteRecipe(index) {
+            const recipes = JSON.parse(localStorage.getItem("recipes")) || [];
+            recipes.splice(index, 1);
+            localStorage.setItem("recipes", JSON.stringify(recipes));
+            displayRecipes();
+        }
+
+        document.getElementById("searchBox").addEventListener("input", function () {
+            let value = this.value.toLowerCase();
+            const recipes = JSON.parse(localStorage.getItem("recipes")) || [];
+            let filtered = recipes.filter(item => item.name.toLowerCase().includes(value));
+            displayRecipes(filtered);
+        });
+
+        document.getElementById("sort").addEventListener("change", function () {
+            let value = this.value;
+            const recipes = JSON.parse(localStorage.getItem("recipes")) || [];
+            let sortedArr = [...recipes];
+
+            if (value === "az") sortedArr.sort((a, b) => a.name.localeCompare(b.name));
+            else if (value === "za") sortedArr.sort((a, b) => b.name.localeCompare(a.name));
+            else if (value === "veg") sortedArr = recipes.filter(r => r.type === "Veg");
+            else if (value === "nonveg") sortedArr = recipes.filter(r => r.type === "Non-Veg");
+
+            displayRecipes(sortedArr);
+        });
+
+        displayRecipes();
+    </script>
+
+</body>
+
+</html>
